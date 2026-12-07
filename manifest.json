@@ -1,0 +1,13 @@
+{
+  "name": "舊埤里長 蘇坤煌｜里民服務",
+  "short_name": "舊埤里",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f8f4",
+  "theme_color": "#1e6b3c",
+  "icons": [
+    { "src": "images/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "images/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

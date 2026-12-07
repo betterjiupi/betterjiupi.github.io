@@ -185,6 +185,7 @@ textarea.input { min-height: 110px; resize: vertical; }
   border: 2px solid var(--green); background: var(--white); color: var(--green);
   font-size: 16px; font-weight: 800;
 }
+.btn-line { margin-top: 12px; border-color: #06c755; background: #06c755; color: #fff; text-decoration: none; }
 .selected-type {
   display: flex; align-items: center; justify-content: space-between;
   background: var(--green-soft); border: 2.5px solid var(--green); border-radius: 14px;

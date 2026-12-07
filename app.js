@@ -335,6 +335,14 @@ function loadNews() {
   return newsCache;
 }
 
+// 分享到 LINE：帶公告標題、內容和網站連結
+function lineShareHref(n) {
+  const content = n.content && n.content.length > 300 ? n.content.slice(0, 300) + '…' : n.content;
+  const text = [`【${CONFIG.title}公告】${n.title}`, n.date, content, '', `更多公告：${location.origin}${location.pathname}#news`]
+    .filter(x => x != null).join('\n');
+  return 'https://line.me/R/share?text=' + encodeURIComponent(text);
+}
+
 function renderNews(app) {
   let filter = '全部';
   app.innerHTML = `<section class="section">
@@ -345,7 +353,8 @@ function renderNews(app) {
     const shown = filter === '全部' ? items : items.filter(n => n.type === filter);
     list.innerHTML = shown.length ? shown.map(n => `<article class="card">
       <div class="meta"><span class="tag">${esc(n.type)}</span>${esc(n.date)}</div>
-      <h3>${esc(n.title)}</h3>${n.content ? `<p>${esc(n.content)}</p>` : ''}</article>`).join('')
+      <h3>${esc(n.title)}</h3>${n.content ? `<p>${esc(n.content)}</p>` : ''}
+      <a class="btn-small btn-line" href="${lineShareHref(n)}" target="_blank" rel="noopener">${icon('chat')}分享到 LINE</a></article>`).join('')
       : '<p class="empty">目前沒有公告。</p>';
   };
   loadNews().then(items => {

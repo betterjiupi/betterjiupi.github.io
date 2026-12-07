@@ -63,9 +63,34 @@ function renderLogin(msg = '') {
   };
 }
 
+// 加到手機桌面：Android 可直接按鈕安裝，iPhone 顯示步驟；已從桌面開啟就不顯示
+let installEvent = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; drawInstall(); });
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+
+function drawInstall() {
+  const box = app.querySelector('#install');
+  if (!box) return;
+  if (isStandalone()) { box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = `<p><strong>📲 把這頁放到手機桌面</strong><br>以後點桌面上紅色「發公告」圖示就能直接發，不用打網址。</p>
+    ${installEvent ? '<button type="button" class="btn btn-primary" id="installBtn">加到桌面</button>'
+      : isIOS ? '<p>用 Safari 開這頁 → 按下方「分享」<b>⬆</b> → 選「<b>加入主畫面</b>」</p>'
+      : '<p>按右上角「<b>⋮</b>」→ 選「<b>加到主畫面</b>」或「<b>安裝應用程式</b>」</p>'}`;
+  const b = box.querySelector('#installBtn');
+  if (b) b.onclick = async () => {
+    installEvent.prompt();
+    const { outcome } = await installEvent.userChoice;
+    installEvent = null;
+    if (outcome === 'accepted') { box.hidden = true; toast('✅ 已加到桌面'); } else drawInstall();
+  };
+}
+
 function renderMain(items) {
   let type = CONFIG.newsTypes[0];
   app.innerHTML = `<section class="section">
+    <div class="card install" id="install" hidden></div>
     <form class="form" id="newsForm" novalidate>
       <div class="field"><label>分類</label>
         <div class="type-grid">${CONFIG.newsTypes.map(t =>
@@ -129,6 +154,7 @@ function renderMain(items) {
   };
   app.querySelector('#logout').onclick = () => { savePw(''); password = ''; renderLogin(); };
   drawList(items);
+  drawInstall();
 }
 
 function drawList(items) {
