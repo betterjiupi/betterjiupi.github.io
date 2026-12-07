@@ -1,7 +1,7 @@
 // ===== 網站設定（要改名字、電話、分類，改這裡就好）=====
 const CONFIG = {
   // Google Apps Script 網址（照「設定說明.md」做完後貼上；空白 = 示範模式）
-  API_URL: '',
+  API_URL: 'https://script.google.com/macros/s/AKfycbw_BHP_3Rj-Cju5czFzGsSkX2Pcrau8wsdMnapuV6uxqbnZk5SxcN_uN5QJ28v5Pv0/exec',
 
   name: '蘇坤煌',
   title: '舊埤里長',
