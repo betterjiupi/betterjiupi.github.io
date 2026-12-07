@@ -275,3 +275,12 @@ textarea.input { min-height: 110px; resize: vertical; }
 }
 .pb-group.urgent + .pb-list .pb-num { color: var(--red); }
 .pb-note { font-size: 15px; color: var(--muted); margin-top: 16px; text-align: center; }
+
+/* ===== 首頁日期時間 ===== */
+.clock {
+  display: flex; align-items: baseline; justify-content: center; gap: 10px; flex-wrap: wrap;
+  margin: -4px 0 14px; padding: 6px 14px;
+  background: rgba(255,255,255,.75); border-radius: 999px;
+  color: var(--green-dark); font-size: 18px; font-weight: 700;
+}
+.clock strong { font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; }

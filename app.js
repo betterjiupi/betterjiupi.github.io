@@ -112,9 +112,21 @@ const PAGES = {
   phones: { title: '常用電話', render: renderPhones }
 };
 
+// 首頁日期時間：2026/12/7（一）下午 15:18
+function clockText(d = new Date()) {
+  const ampm = d.getHours() < 12 ? '上午' : '下午';
+  const hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return `<span>${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}（${'日一二三四五六'[d.getDay()]}）</span><strong>${ampm} ${hm}</strong>`;
+}
+setInterval(() => {
+  const el = document.getElementById('clock');
+  if (el) el.innerHTML = clockText();
+}, 1000);
+
 function renderHome(app) {
   app.innerHTML = `
     <section class="hero">
+      <div class="clock" id="clock">${clockText()}</div>
       <div class="profile">
         <img src="images/portrait.jpg" alt="${esc(CONFIG.title)} ${esc(CONFIG.name)}">
         <div class="who">
