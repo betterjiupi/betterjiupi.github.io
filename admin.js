@@ -26,6 +26,7 @@ async function adminApi(op, data = {}) {
   if (DEMO) {
     await new Promise(r => setTimeout(r, 300));
     if (password !== 'demo123') return { ok: false, error: '密碼錯誤' };
+    if (op === 'changepw') { if (data.newPassword.length < 6) return { ok: false, error: '新密碼至少 6 個字' }; return { ok: true }; }
     if (op === 'add') demoNews.push({ row: demoNews.length + 2, shown: true, ...data });
     if (op === 'hide' || op === 'show') { const n = demoNews.find(n => n.row === data.row); if (n) n.shown = op === 'show'; }
     return { ok: true, items: [...demoNews].reverse() };
@@ -80,6 +81,14 @@ function renderMain(items) {
 
     <h2 class="sec">已發布的公告</h2>
     <div id="list"></div>
+    <h2 class="sec">🔑 修改密碼</h2>
+    <form class="form card" id="pwForm" novalidate>
+      <div class="field"><label for="newPw">新密碼（至少 6 個字）</label>
+        <input class="input" id="newPw" type="password" autocomplete="new-password"></div>
+      <div class="field"><label for="newPw2">再輸入一次新密碼</label>
+        <input class="input" id="newPw2" type="password" autocomplete="new-password"></div>
+      <button class="btn btn-outline" type="submit">修改密碼</button>
+    </form>
     <button class="logout" id="logout" type="button">登出（忘記這支手機的密碼）</button>
   </section>`;
 
@@ -101,6 +110,22 @@ function renderMain(items) {
     form.nTitle.value = ''; form.nContent.value = '';
     toast('✅ 已發布！網站上已經看得到');
     refresh();
+  };
+  const pwForm = app.querySelector('#pwForm');
+  pwForm.onsubmit = async e => {
+    e.preventDefault();
+    const np = pwForm.newPw.value.trim();
+    if (np.length < 6) { pwForm.newPw.focus(); return toast('新密碼至少 6 個字'); }
+    if (np !== pwForm.newPw2.value.trim()) { pwForm.newPw2.focus(); return toast('兩次輸入的密碼不一樣'); }
+    const btn = pwForm.querySelector('[type=submit]');
+    btn.disabled = true; btn.textContent = '修改中…';
+    const r = await adminApi('changepw', { newPassword: np }).catch(() => ({ ok: false, error: '連線失敗，請稍後再試' }));
+    btn.disabled = false; btn.textContent = '修改密碼';
+    if (!r.ok) return toast(r.error || '修改失敗');
+    password = np;
+    if (loadPw()) savePw(np);
+    pwForm.reset();
+    toast('✅ 密碼已修改，下次請用新密碼');
   };
   app.querySelector('#logout').onclick = () => { savePw(''); password = ''; renderLogin(); };
   drawList(items);

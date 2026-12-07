@@ -88,6 +88,15 @@ function admin_(d) {
     cache.put('pw_fail', String(fails + 1), 600);
     return { ok: false, error: '密碼錯誤' };
   }
+  cache.remove('pw_fail');
+
+  if (d.op === 'changepw') {
+    const np = String(d.newPassword || '');
+    if (np.length < 6) return { ok: false, error: '新密碼至少 6 個字' };
+    PropertiesService.getScriptProperties().setProperty('ADMIN_PASSWORD', np);
+    return { ok: true };
+  }
+
   const sh = getSheet_(NEWS_SHEET, NEWS_HEADERS);
 
   if (d.op === 'add') {
