@@ -247,3 +247,31 @@ textarea.input { min-height: 110px; resize: vertical; }
   .chip { font-size: 16px; }
   .btn { font-size: 21px; }
 }
+
+/* ===== 常用電話 ===== */
+.phonebook-link {
+  display: flex; align-items: center; gap: 14px; padding: 16px;
+  background: var(--white); border: 2.5px solid var(--green); border-radius: var(--radius);
+  text-decoration: none;
+}
+.phonebook-link svg { font-size: 34px; color: var(--green); }
+.phonebook-link strong { display: block; font-size: 21px; font-weight: 900; color: var(--green-dark); }
+.phonebook-link small { display: block; font-size: 15px; color: var(--muted); }
+.pb-group { font-size: 20px; font-weight: 900; color: var(--green-dark); margin: 18px 0 10px; }
+.pb-group:first-child { margin-top: 0; }
+.pb-group.urgent { color: var(--red); }
+.pb-list { display: grid; gap: 10px; }
+.pb-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 14px; background: var(--white); border: 1.5px solid var(--line); border-radius: 14px;
+  text-decoration: none;
+}
+.pb-item:active { background: var(--green-soft); }
+.pb-name { font-size: 18px; font-weight: 700; min-width: 0; }
+.pb-name small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+.pb-num {
+  display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+  font-size: 18px; font-weight: 800; color: var(--green);
+}
+.pb-group.urgent + .pb-list .pb-num { color: var(--red); }
+.pb-note { font-size: 15px; color: var(--muted); margin-top: 16px; text-align: center; }

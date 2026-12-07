@@ -108,7 +108,8 @@ const PAGES = {
   report: { tab: 'report', title: '拍照反映', render: renderReport },
   news: { tab: 'news', title: '公告', render: renderNews },
   status: { tab: 'status', title: '查進度', render: renderStatus },
-  service: { title: '里民服務', render: renderService }
+  service: { title: '里民服務', render: renderService },
+  phones: { title: '常用電話', render: renderPhones }
 };
 
 function renderHome(app) {
@@ -135,6 +136,10 @@ function renderHome(app) {
           ${Object.entries(SERVICES).map(([k, s]) => `<a class="tile" href="#service/${k}">${icon(s.icon)}${esc(s.name)}</a>`).join('')}
         </div>
       </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <a class="phonebook-link" href="#phones">${icon('phone')}<span><strong>常用電話</strong><small>報案、公所、清潔隊、停水停電，一按就撥</small></span></a>
     </section>
 
     <p class="pledges">${CONFIG.pledges.map(esc).join('・')}</p>
@@ -211,6 +216,19 @@ function renderService(app, key) {
       descLabel: key === 'center' ? '用途說明' : '需要協助的內容', descRequired: true, nameRequired: true, location: key === 'care' })}
   </section>`;
   bindCaseForm(app);
+}
+
+// 常用電話：一按就撥
+function renderPhones(app) {
+  app.innerHTML = `<section class="section">
+    ${CONFIG.phoneBook.map(g => `<h2 class="pb-group${g.urgent ? ' urgent' : ''}">${esc(g.group)}</h2>
+      <div class="pb-list">${g.items.map(x => `<a class="pb-item" href="tel:${cleanPhone(x.phone)}">
+        <span class="pb-name">${esc(x.name)}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span>
+        <span class="pb-num">${icon('phone')}${esc(x.phone)}</span></a>`).join('')}</div>`).join('')}
+    <h2 class="pb-group">${esc(CONFIG.title)}</h2>
+    ${callButton()}
+    <p class="pb-note">號碼如有變動，歡迎告訴里長更新。</p>
+  </section>`;
 }
 
 // 共用表單（反映、服務申請、活動報名）
