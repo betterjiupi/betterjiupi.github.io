@@ -11,6 +11,15 @@ const STATUS_LIST = ['已受理', '處理中', '已完成', '無法處理'];
 // 同一支手機送件上限（防洗版）
 const LIMIT_PER_HOUR = 3;
 const LIMIT_PER_DAY = 10;
+const NEWS_TYPES = ['停水停電', '垃圾車', '消毒', '活動', '補助消息'];
+
+// 設定里長發公告密碼：把下面引號裡改成密碼 → 上方選 setAdminPassword → 執行 → 再把引號清空
+// （密碼存在專案設定裡，不會出現在網站或 GitHub 上）
+function setAdminPassword() {
+  const pw = '';
+  if (pw.length < 6) throw new Error('密碼至少 6 個字');
+  PropertiesService.getScriptProperties().setProperty('ADMIN_PASSWORD', pw);
+}
 
 // 第一次使用：在 Apps Script 上方選 setup → 執行
 function setup() {
@@ -20,7 +29,7 @@ function setup() {
   cs.setColumnWidths(1, 13, 120);
   const ns = getSheet_(NEWS_SHEET, NEWS_HEADERS);
   ns.getRange('B2:B').setDataValidation(SpreadsheetApp.newDataValidation()
-    .requireValueInList(['停水停電', '垃圾車', '消毒', '活動', '補助消息']).build());
+    .requireValueInList(NEWS_TYPES).build());
   ns.getRange('E2:E').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['是', '否']).build());
   if (ns.getLastRow() < 2) ns.appendRow([new Date(), '活動', '里民服務網上線囉', '有任何問題都可以在網站拍照反映！', '是']);
   const s1 = ss.getSheetByName('工作表1');
@@ -44,6 +53,7 @@ function doPost(e) {
   try {
     lock.waitLock(20000);
     const d = JSON.parse(e.postData.contents);
+    if (d.action === 'admin') return json_(admin_(d));
     // 陷阱欄位：真人看不到，有填 = 機器人，假裝成功但不存
     if (d.website) return json_({ ok: true, caseNo: makeCaseNo_() });
     const phone = String(d.phone || '').replace(/\D/g, '');
@@ -67,13 +77,53 @@ function doPost(e) {
   }
 }
 
+// ===== 里長專用（發公告、下架）=====
+function admin_(d) {
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('pw_fail') || 0);
+  if (fails >= 10) return { ok: false, error: '密碼錯太多次，請 10 分鐘後再試' };
+  const pw = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD');
+  if (!pw) return { ok: false, error: '尚未設定密碼' };
+  if (String(d.password || '') !== pw) {
+    cache.put('pw_fail', String(fails + 1), 600);
+    return { ok: false, error: '密碼錯誤' };
+  }
+  const sh = getSheet_(NEWS_SHEET, NEWS_HEADERS);
+
+  if (d.op === 'add') {
+    const type = NEWS_TYPES.includes(d.type) ? d.type : '';
+    const title = clip_(d.title, 100).trim();
+    if (!type || !title) return { ok: false, error: '請選分類並填標題' };
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? d.date : fmtDate_(new Date());
+    sh.appendRow([date, type, title, clip_(d.content, 2000), '是']);
+    return { ok: true };
+  }
+  if (d.op === 'hide' || d.op === 'show') {
+    const row = Number(d.row);
+    if (!(row >= 2 && row <= sh.getLastRow()) || sh.getRange(row, 3).getValue() !== d.title) {
+      return { ok: false, error: '找不到這則公告，請重新整理' };
+    }
+    sh.getRange(row, 5).setValue(d.op === 'hide' ? '否' : '是');
+    return { ok: true };
+  }
+  // list：最近 30 則（含已下架）
+  if (sh.getLastRow() < 2) return { ok: true, items: [] };
+  const items = sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues()
+    .map((r, i) => ({ row: i + 2, date: fmtDate_(r[0]), type: r[1], title: r[2], content: r[3], shown: r[4] !== '否' }))
+    .filter(n => n.title)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.row - a.row)
+    .slice(0, 30);
+  return { ok: true, items };
+}
+
 function getNews_() {
   const sh = getSheet_(NEWS_SHEET, NEWS_HEADERS);
   if (sh.getLastRow() < 2) return [];
   return sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues()
-    .filter(r => r[2] && r[4] !== '否')
-    .map(r => ({ date: fmtDate_(r[0]), type: r[1], title: r[2], content: r[3] }))
-    .sort((a, b) => b.date.localeCompare(a.date));
+    .map((r, i) => ({ i, date: fmtDate_(r[0]), type: r[1], title: r[2], content: r[3], shown: r[4] !== '否' }))
+    .filter(n => n.title && n.shown)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.i - a.i) // 同一天：後發的在上面
+    .map(({ date, type, title, content }) => ({ date, type, title, content }));
 }
 
 // 手機 + 案件編號都對才回傳；只給狀態，不回傳姓名、地點等個資

@@ -1,0 +1,142 @@
+// ===== 里長專用：發布公告 =====
+const DEMO = !CONFIG.API_URL || /[?&]demo\b/.test(location.search);
+const PW_KEY = 'jiupi_admin_pw';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const app = document.getElementById('app');
+let password = '';
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(t._timer); t._timer = setTimeout(() => (t.hidden = true), 2800);
+}
+
+// 記住密碼只存在這支手機（讀不到就每次輸入）
+function loadPw() { try { return localStorage.getItem(PW_KEY) || ''; } catch { return ''; } }
+function savePw(pw) { try { pw ? localStorage.setItem(PW_KEY, pw) : localStorage.removeItem(PW_KEY); } catch {} }
+
+// 示範模式資料
+const demoNews = [{ row: 2, date: today(), type: '活動', title: '（示範）里民服務網上線囉', content: '歡迎多加利用', shown: true }];
+
+async function adminApi(op, data = {}) {
+  if (DEMO) {
+    await new Promise(r => setTimeout(r, 300));
+    if (password !== 'demo123') return { ok: false, error: '密碼錯誤' };
+    if (op === 'add') demoNews.push({ row: demoNews.length + 2, shown: true, ...data });
+    if (op === 'hide' || op === 'show') { const n = demoNews.find(n => n.row === data.row); if (n) n.shown = op === 'show'; }
+    return { ok: true, items: [...demoNews].reverse() };
+  }
+  const res = await fetch(CONFIG.API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'admin', op, password, ...data })
+  });
+  return res.json();
+}
+
+function renderLogin(msg = '') {
+  app.innerHTML = `<section class="section">
+    ${DEMO ? '<div class="demo-note">⚠️ 示範模式：密碼 demo123</div>' : ''}
+    <form class="form" id="loginForm" novalidate>
+      <div class="field"><label for="pw">里長密碼</label>
+        <input class="input" id="pw" type="password" autocomplete="current-password"></div>
+      <label class="remember"><input type="checkbox" id="remember" checked>記住這支手機，下次不用再輸入</label>
+      ${msg ? `<p style="color:var(--red);font-weight:700">${esc(msg)}</p>` : ''}
+      <button class="btn btn-primary" type="submit">登入</button>
+    </form></section>`;
+  const form = app.querySelector('#loginForm');
+  form.onsubmit = async e => {
+    e.preventDefault();
+    password = form.pw.value.trim();
+    if (!password) return toast('請輸入密碼');
+    const btn = form.querySelector('[type=submit]');
+    btn.disabled = true; btn.textContent = '登入中…';
+    const r = await adminApi('list').catch(() => ({ ok: false, error: '連線失敗，請稍後再試' }));
+    if (!r.ok) { password = ''; return renderLogin(r.error); }
+    savePw(form.remember.checked ? password : '');
+    renderMain(r.items);
+  };
+}
+
+function renderMain(items) {
+  let type = CONFIG.newsTypes[0];
+  app.innerHTML = `<section class="section">
+    <form class="form" id="newsForm" novalidate>
+      <div class="field"><label>分類</label>
+        <div class="type-grid">${CONFIG.newsTypes.map(t =>
+          `<button type="button" class="chip${t === type ? ' active' : ''}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
+      <div class="field"><label for="nTitle">標題 <span class="req">*</span></label>
+        <input class="input" id="nTitle" maxlength="100" placeholder="例如：12/12 上午停水"></div>
+      <div class="field"><label for="nContent">內容</label>
+        <textarea class="input" id="nContent" maxlength="2000" placeholder="時間、地點、注意事項…"></textarea></div>
+      <div class="field"><label for="nDate">日期</label>
+        <input class="input" id="nDate" type="date" value="${today()}"></div>
+      <button class="btn btn-primary" type="submit">📢 發布</button>
+    </form>
+
+    <h2 class="sec">已發布的公告</h2>
+    <div id="list"></div>
+    <button class="logout" id="logout" type="button">登出（忘記這支手機的密碼）</button>
+  </section>`;
+
+  const form = app.querySelector('#newsForm');
+  form.querySelectorAll('.chip').forEach(c => c.onclick = () => {
+    type = c.dataset.t;
+    form.querySelectorAll('.chip').forEach(x => x.classList.toggle('active', x === c));
+  });
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const title = form.nTitle.value.trim();
+    if (!title) { form.nTitle.focus(); return toast('請填標題'); }
+    const btn = form.querySelector('[type=submit]');
+    btn.disabled = true; btn.textContent = '發布中…';
+    const r = await adminApi('add', { type, title, content: form.nContent.value.trim(), date: form.nDate.value })
+      .catch(() => ({ ok: false, error: '連線失敗，請稍後再試' }));
+    btn.disabled = false; btn.textContent = '📢 發布';
+    if (!r.ok) return toast(r.error || '發布失敗');
+    form.nTitle.value = ''; form.nContent.value = '';
+    toast('✅ 已發布！網站上已經看得到');
+    refresh();
+  };
+  app.querySelector('#logout').onclick = () => { savePw(''); password = ''; renderLogin(); };
+  drawList(items);
+}
+
+function drawList(items) {
+  const list = app.querySelector('#list');
+  if (!list) return;
+  list.innerHTML = items.length ? items.map(n => `<article class="card${n.shown ? '' : ' hidden-news'}">
+      <div class="meta"><span class="tag">${esc(n.type)}</span>${esc(n.date)}
+        <span class="${n.shown ? 'shown' : 'off'}">${n.shown ? '● 顯示中' : '● 已下架'}</span></div>
+      <h3>${esc(n.title)}</h3>${n.content ? `<p>${esc(n.content)}</p>` : ''}
+      <div class="actions"><button type="button" class="btn-small" data-row="${n.row}" data-op="${n.shown ? 'hide' : 'show'}">
+        ${n.shown ? '下架' : '重新上架'}</button></div></article>`).join('')
+    : '<p class="empty">還沒有公告。</p>';
+  list.querySelectorAll('[data-row]').forEach(b => b.onclick = async () => {
+    const n = items.find(x => String(x.row) === b.dataset.row);
+    b.disabled = true;
+    const r = await adminApi(b.dataset.op, { row: n.row, title: n.title }).catch(() => ({ ok: false }));
+    if (!r.ok) { b.disabled = false; return toast(r.error || '操作失敗'); }
+    toast(b.dataset.op === 'hide' ? '已下架' : '已重新上架');
+    refresh();
+  });
+}
+
+async function refresh() {
+  const r = await adminApi('list').catch(() => ({ ok: false }));
+  if (r.ok) drawList(r.items);
+}
+
+// 啟動：有記住的密碼就直接登入
+(async () => {
+  password = loadPw();
+  if (!password) return renderLogin();
+  app.innerHTML = '<section class="section"><p class="empty">登入中…</p></section>';
+  const r = await adminApi('list').catch(() => ({ ok: false }));
+  if (r.ok) renderMain(r.items);
+  else { savePw(''); password = ''; renderLogin(r.error === '密碼錯誤' ? '密碼已變更，請重新輸入' : r.error); }
+})();

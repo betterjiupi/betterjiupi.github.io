@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>發布公告｜里長專用</title>
+  <meta name="theme-color" content="#1e6b3c">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { padding-bottom: 40px; }
+    .admin-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .admin-head a { font-size: 16px; font-weight: 800; color: var(--green); }
+    .type-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .type-grid .chip { padding: 14px 4px; }
+    .card .actions { display: flex; gap: 8px; margin-top: 10px; }
+    .card.hidden-news { opacity: .55; }
+    .shown { color: var(--green); font-weight: 800; }
+    .off { color: #9b2c2c; font-weight: 800; }
+    .remember { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+    .remember input { width: 22px; height: 22px; }
+    .logout { background: none; border: none; color: var(--muted); text-decoration: underline; font-size: 16px; display: block; margin: 24px auto 0; }
+    h2.sec { font-size: 22px; font-weight: 900; margin: 28px 0 12px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="admin-head" style="width:100%">
+      <h1>📢 發布公告</h1>
+      <a href="./#news">看網站 →</a>
+    </div>
+  </header>
+  <main id="app"></main>
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
