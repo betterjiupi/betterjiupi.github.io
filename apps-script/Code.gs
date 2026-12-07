@@ -1,0 +1,133 @@
+// ===== 舊埤里服務網站 後台（貼到 Google 試算表 → 擴充功能 → Apps Script）=====
+// 工作表「案件」：民眾反映、服務申請、活動報名
+// 工作表「公告」：里長自己填，網站自動顯示
+
+const CASE_SHEET = '案件';
+const NEWS_SHEET = '公告';
+const PHOTO_FOLDER = '舊埤里反映照片';
+const CASE_HEADERS = ['案號', '時間', '類別', '項目', '稱呼', '手機', '地點', 'GPS', '說明', '照片', '狀態', '回覆給民眾', '內部備註'];
+const NEWS_HEADERS = ['日期', '分類', '標題', '內容', '顯示'];
+const STATUS_LIST = ['已受理', '處理中', '已完成', '無法處理'];
+
+// 第一次使用：在 Apps Script 上方選 setup → 執行
+function setup() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const cs = getSheet_(CASE_SHEET, CASE_HEADERS);
+  cs.getRange('K2:K').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(STATUS_LIST).build());
+  cs.setColumnWidths(1, 13, 120);
+  const ns = getSheet_(NEWS_SHEET, NEWS_HEADERS);
+  ns.getRange('B2:B').setDataValidation(SpreadsheetApp.newDataValidation()
+    .requireValueInList(['停水停電', '垃圾車', '消毒', '活動', '補助消息']).build());
+  ns.getRange('E2:E').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['是', '否']).build());
+  if (ns.getLastRow() < 2) ns.appendRow([new Date(), '活動', '里民服務網上線囉', '有任何問題都可以在網站拍照反映！', '是']);
+  const s1 = ss.getSheetByName('工作表1');
+  if (s1 && ss.getSheets().length > 2) ss.deleteSheet(s1);
+  getFolder_();
+}
+
+function doGet(e) {
+  const p = e.parameter || {};
+  try {
+    if (p.action === 'news') return json_({ ok: true, items: getNews_() });
+    if (p.action === 'status') return json_({ ok: true, items: getStatus_(p.phone) });
+    return json_({ ok: false, error: 'unknown action' });
+  } catch (err) {
+    return json_({ ok: false, error: String(err) });
+  }
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    const d = JSON.parse(e.postData.contents);
+    const phone = String(d.phone || '').replace(/\D/g, '');
+    if (!/^0\d{8,9}$/.test(phone)) return json_({ ok: false, error: '手機格式錯誤' });
+
+    const caseNo = makeCaseNo_();
+    const photoLinks = (d.photos || []).slice(0, 3).map((b64, i) => savePhoto_(b64, `${caseNo}-${i + 1}.jpg`));
+    getSheet_(CASE_SHEET, CASE_HEADERS).appendRow([
+      caseNo, new Date(), clip_(d.category, 20), clip_(d.item, 50), clip_(d.name, 30), "'" + phone,
+      clip_(d.location, 200), d.gps ? 'https://maps.google.com/?q=' + clip_(d.gps, 40) : '',
+      clip_(d.desc, 2000), photoLinks.join('\n'), '已受理', '', ''
+    ]);
+    notify_(caseNo, d, phone, photoLinks);
+    return json_({ ok: true, caseNo });
+  } catch (err) {
+    return json_({ ok: false, error: String(err) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getNews_() {
+  const sh = getSheet_(NEWS_SHEET, NEWS_HEADERS);
+  if (sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues()
+    .filter(r => r[2] && r[4] !== '否')
+    .map(r => ({ date: fmtDate_(r[0]), type: r[1], title: r[2], content: r[3] }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+// 只回傳狀態，不回傳姓名、地點等個資
+function getStatus_(phone) {
+  phone = String(phone || '').replace(/\D/g, '');
+  if (!/^0\d{8,9}$/.test(phone)) return [];
+  const sh = getSheet_(CASE_SHEET, CASE_HEADERS);
+  if (sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 12).getValues()
+    .filter(r => String(r[5]).replace(/\D/g, '') === phone)
+    .map(r => ({ caseNo: r[0], date: fmtDate_(r[1]), item: r[3], status: r[10] || '已受理', reply: r[11] }))
+    .reverse().slice(0, 20);
+}
+
+function makeCaseNo_() {
+  const today = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyMMdd');
+  const props = PropertiesService.getScriptProperties();
+  const key = 'seq_' + today;
+  const n = Number(props.getProperty(key) || 0) + 1;
+  props.setProperty(key, String(n));
+  return today + String(n).padStart(3, '0');
+}
+
+function savePhoto_(dataUrl, filename) {
+  const m = String(dataUrl).match(/^data:(image\/\w+);base64,(.+)$/);
+  if (!m) return '';
+  const blob = Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], filename);
+  return getFolder_().createFile(blob).getUrl();
+}
+
+function getFolder_() {
+  const it = DriveApp.getFoldersByName(PHOTO_FOLDER);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(PHOTO_FOLDER);
+}
+
+// 有新案件時寄 Email 給試算表擁有者
+function notify_(caseNo, d, phone, photos) {
+  try {
+    const to = Session.getEffectiveUser().getEmail();
+    if (!to) return;
+    MailApp.sendEmail(to, `【舊埤里】新${d.category}：${d.item}（${caseNo}）`, [
+      `案號：${caseNo}`, `類別：${d.category} / ${d.item}`, `稱呼：${d.name || '-'}`, `手機：${phone}`,
+      `地點：${d.location || '-'}`, d.gps ? `地圖：https://maps.google.com/?q=${d.gps}` : '',
+      `說明：${d.desc || '-'}`, photos.length ? `照片：\n${photos.join('\n')}` : '',
+      '', '處理後請到試算表更新「狀態」和「回覆給民眾」。', SpreadsheetApp.getActiveSpreadsheet().getUrl()
+    ].filter(Boolean).join('\n'));
+  } catch (err) { console.error(err); }
+}
+
+function getSheet_(name, headers) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.appendRow(headers);
+    sh.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#eaf4ec');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+const clip_ = (s, n) => String(s || '').slice(0, n);
+const fmtDate_ = v => v instanceof Date ? Utilities.formatDate(v, 'Asia/Taipei', 'yyyy-MM-dd') : String(v || '');
+const json_ = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);

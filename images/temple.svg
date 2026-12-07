@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 220" preserveAspectRatio="xMidYMax slice">
+  <!-- 稻田 -->
+  <path d="M0 196 Q150 184 300 192 T600 186 V220 H0z" fill="#1e6b3c" opacity=".18"/>
+  <path d="M0 206 Q160 198 320 204 T600 200 V220 H0z" fill="#1e6b3c" opacity=".22"/>
+  <g fill="#1e6b3c" opacity=".22">
+    <!-- 左側小廟 -->
+    <rect x="40" y="150" width="120" height="44"/>
+    <path d="M24 152 Q100 136 176 152 L170 142 Q100 128 30 142z"/>
+    <path d="M30 142 Q22 132 12 128 Q26 132 34 138z"/>
+    <path d="M170 142 Q178 132 188 128 Q174 132 166 138z"/>
+    <rect x="82" y="164" width="36" height="30" fill="#f3f8f4"/>
+
+    <!-- 主殿：三川殿 燕尾脊 -->
+    <rect x="230" y="128" width="200" height="66"/>
+    <path d="M206 132 Q330 108 454 132 L446 120 Q330 98 214 120z"/>
+    <path d="M214 120 Q200 102 184 96 Q206 102 220 114z"/>
+    <path d="M446 120 Q460 102 476 96 Q454 102 440 114z"/>
+    <!-- 上層屋頂 -->
+    <rect x="270" y="88" width="120" height="22"/>
+    <path d="M252 92 Q330 74 408 92 L402 82 Q330 66 258 82z"/>
+    <path d="M258 82 Q246 68 234 64 Q250 68 262 78z"/>
+    <path d="M402 82 Q414 68 426 64 Q410 68 398 78z"/>
+    <!-- 屋脊寶塔 -->
+    <path d="M322 70 h16 l-4 -10 h-8z"/>
+    <circle cx="330" cy="56" r="5"/>
+    <!-- 門 -->
+    <rect x="306" y="150" width="48" height="44" rx="3" fill="#f3f8f4"/>
+    <rect x="252" y="158" width="28" height="36" fill="#f3f8f4"/>
+    <rect x="380" y="158" width="28" height="36" fill="#f3f8f4"/>
+
+    <!-- 右側廟 -->
+    <rect x="490" y="146" width="100" height="48"/>
+    <path d="M474 148 Q540 132 606 148 L600 138 Q540 124 480 138z"/>
+    <path d="M480 138 Q472 128 462 124 Q476 128 484 134z"/>
+    <rect x="522" y="162" width="36" height="32" fill="#f3f8f4"/>
+  </g>
+  <!-- 燈籠（搖擺＋微光） -->
+  <g class="lantern" style="transform-origin:292px 128px">
+    <path d="M292 128v4" stroke="#1e6b3c" stroke-width="1.5" opacity=".4"/>
+    <ellipse class="glow" cx="292" cy="141" rx="7" ry="9" fill="#d7262a"/>
+  </g>
+  <g class="lantern lantern2" style="transform-origin:368px 128px">
+    <path d="M368 128v4" stroke="#1e6b3c" stroke-width="1.5" opacity=".4"/>
+    <ellipse class="glow" cx="368" cy="141" rx="7" ry="9" fill="#d7262a"/>
+  </g>
+
+  <!-- 香煙 -->
+  <g fill="none" stroke="#7a8a80" stroke-width="2" stroke-linecap="round">
+    <path class="smoke" d="M330 52 q-6 -8 0 -16 q6 -8 0 -16"/>
+    <path class="smoke s2" d="M334 52 q6 -8 0 -16 q-6 -8 0 -16"/>
+    <path class="smoke s3" d="M326 52 q-5 -7 0 -14 q5 -7 0 -14"/>
+  </g>
+
+  <!-- 雲 -->
+  <g class="cloud" fill="#fff" opacity=".55">
+    <ellipse cx="80" cy="60" rx="34" ry="10"/><ellipse cx="100" cy="52" rx="20" ry="10"/>
+  </g>
+  <g class="cloud c2" fill="#fff" opacity=".45">
+    <ellipse cx="480" cy="44" rx="30" ry="9"/><ellipse cx="462" cy="37" rx="16" ry="8"/>
+  </g>
+
+  <style>
+    .lantern { animation: sway 3.2s ease-in-out infinite; }
+    .lantern2 { animation-delay: -1.6s; }
+    .glow { animation: glow 2.4s ease-in-out infinite; }
+    @keyframes sway { 0%,100% { transform: rotate(-6deg) } 50% { transform: rotate(6deg) } }
+    @keyframes glow { 0%,100% { opacity: .5 } 50% { opacity: .85 } }
+    .smoke { opacity: 0; animation: smoke 4.5s ease-out infinite; }
+    .s2 { animation-delay: 1.5s; } .s3 { animation-delay: 3s; }
+    @keyframes smoke {
+      0% { opacity: 0; transform: translateY(0) }
+      20% { opacity: .45 }
+      100% { opacity: 0; transform: translateY(-34px) }
+    }
+    .cloud { animation: drift 28s linear infinite alternate; }
+    .c2 { animation-duration: 36s; animation-direction: alternate-reverse; }
+    @keyframes drift { from { transform: translateX(-30px) } to { transform: translateX(60px) } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } .smoke { opacity: .3 } }
+  </style>
+</svg>
