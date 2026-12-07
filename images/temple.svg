@@ -57,8 +57,8 @@
       <circle cx="161" cy="100" r="4" fill="#ffe0c2"/>
     </g>
     <!-- 牌匾 -->
-    <rect x="122" y="123" width="56" height="13" rx="2" fill="#c62828" stroke="#e8b52e"/>
-    <text x="150" y="133" font-size="9.5" font-weight="900" fill="#ffd75e" stroke="none" text-anchor="middle" font-family="'Noto Sans TC','Microsoft JhengHei',sans-serif" letter-spacing="2">三王府</text>
+    <rect x="114" y="121" width="72" height="17" rx="2" fill="#c62828" stroke="#e8b52e" stroke-width="2"/>
+    <text x="150" y="134.5" font-size="13.5" font-weight="900" fill="#ffd75e" stroke="none" text-anchor="middle" font-family="'Noto Sans TC','Microsoft JhengHei',sans-serif" letter-spacing="2">三王府</text>
     <!-- 樑、紅柱 -->
     <rect x="96" y="143" width="108" height="6" fill="#2e9b8a"/>
     <rect x="100" y="149" width="8" height="43" rx="2" fill="#d1453b"/>
@@ -96,11 +96,11 @@
     <path d="M314 145 q3 -6 -3 -7 q-4 -1 -3 -4 q-5 3 0 7 q3 2 0 4" fill="#4fae6a"/>
     <!-- 鐵皮棚 -->
     <path d="M256 170 Q300 158 344 170 L340 174 Q300 164 260 174 Z" fill="#9aa3a8"/>
-    <rect x="262" y="173" width="5" height="19" rx="1.5" fill="#d1453b"/>
-    <rect x="333" y="173" width="5" height="19" rx="1.5" fill="#d1453b"/>
+    <rect x="262" y="128" width="5" height="64" rx="1.5" fill="#d1453b"/>
+    <rect x="333" y="128" width="5" height="64" rx="1.5" fill="#d1453b"/>
     <!-- 招牌 -->
-    <rect x="270" y="176" width="60" height="11" rx="2" fill="#c62828" stroke="#e8b52e"/>
-    <text x="300" y="184.5" font-size="7.5" font-weight="900" fill="#ffd75e" stroke="none" text-anchor="middle" font-family="'Noto Sans TC','Microsoft JhengHei',sans-serif" letter-spacing=".5">洪地基主公廟</text>
+    <rect x="246" y="112" width="108" height="24" rx="4" fill="#b71c1c" stroke="#e8b52e" stroke-width="2.5"/>
+    <text x="300" y="130" font-size="16.5" font-weight="900" fill="#fff1a8" stroke="none" text-anchor="middle" font-family="'Noto Sans TC','Microsoft JhengHei',sans-serif">洪地基主公廟</text>
 
     </g>
 
@@ -132,7 +132,8 @@
     <path d="M372 158 Q458 104 544 158" fill="none" stroke="#f5b3a6" stroke-width="1.2"/>
     <rect x="360" y="166" width="9" height="26" rx="2" fill="#d93025"/>
     <rect x="547" y="166" width="9" height="26" rx="2" fill="#d93025"/>
-    <text x="458" y="125" font-size="11" font-weight="900" fill="#ffd75e" stroke="none" text-anchor="middle" font-family="'Noto Sans TC','Microsoft JhengHei',sans-serif" letter-spacing="3">保安宮</text>
+    <rect x="420" y="112" width="76" height="20" rx="2" fill="#c62828" stroke="#e8b52e" stroke-width="2"/>
+    <text x="458" y="127" font-size="15" font-weight="900" fill="#ffd75e" stroke="none" text-anchor="middle" font-family="'Noto Sans TC','Microsoft JhengHei',sans-serif" letter-spacing="3">保安宮</text>
   </g>
 
   <!-- 燈籠（搖擺＋微光） -->
