@@ -24,7 +24,7 @@ const ICONS = {
 const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const telHref = 'tel:' + CONFIG.phone.replace(/-/g, '');
-const DEMO = !CONFIG.API_URL;
+const DEMO = !CONFIG.API_URL || /[?&]demo\b/.test(location.search);
 
 // 里民服務（首頁下方六格）
 const SERVICES = {
@@ -44,6 +44,15 @@ function toast(msg) {
 }
 const isValidPhone = p => /^09\d{8}$/.test(p) || /^0\d{8,9}$/.test(p);
 const cleanPhone = p => String(p || '').replace(/[\s-]/g, '');
+
+// 這台手機送出過的案件（方便查進度時一鍵帶入；讀不到也不影響使用）
+const MY_CASES_KEY = 'jiupi_my_cases';
+function getMyCases() {
+  try { return JSON.parse(localStorage.getItem(MY_CASES_KEY)) || []; } catch { return []; }
+}
+function saveMyCase(c) {
+  try { localStorage.setItem(MY_CASES_KEY, JSON.stringify([c, ...getMyCases()].slice(0, 10))); } catch {}
+}
 
 async function api(action, data = {}) {
   if (DEMO) return demoApi(action, data);
@@ -65,8 +74,8 @@ function demoApi(action, data) {
       { date: today, type: '活動', title: '（示範）里民歲末聯歡晚會', content: '時間地點確定後公告，歡迎里民踴躍參加！' },
       { date: today, type: '消毒', title: '（示範）登革熱環境消毒', content: '請里民配合清除積水容器。' }
     ] });
-    else if (action === 'status') r({ ok: true, items: [] });
-    else r({ ok: true, caseNo: 'DEMO' + Date.now().toString().slice(-6) });
+    else if (action === 'status') r({ ok: true, items: [{ caseNo: data.caseNo, date: today, item: '（示範）路燈不亮', status: '處理中', reply: '已通報公所' }] });
+    else r({ ok: true, caseNo: '999' + Date.now().toString().slice(-6) });
   }, 400));
 }
 
@@ -227,6 +236,7 @@ function caseForm(o) {
     <div class="field"><label>您的手機號碼 <span class="req">*</span></label>
       <input class="input" name="phone" type="tel" inputmode="numeric" placeholder="例如 0912345678">
       <p class="hint">用來查詢處理進度，不會公開</p></div>
+    <div class="hp" aria-hidden="true"><label>網站<input name="website" tabindex="-1" autocomplete="off"></label></div>
     <button class="btn btn-primary" type="submit">送出</button>
   </form>`;
 }
@@ -283,21 +293,25 @@ function bindCaseForm(root) {
     const btn = form.querySelector('[type=submit]');
     btn.disabled = true; btn.textContent = '送出中…';
     const desc = [form.date ? `借用日期：${form.date.value}` : '', form.desc.value.trim()].filter(Boolean).join('\n');
+    const item = form.item?.value || form.dataset.item;
+    let r;
     try {
-      const r = await api('submit', {
-        category: form.dataset.category,
-        item: form.item?.value || form.dataset.item,
+      r = await api('submit', {
+        category: form.dataset.category, item,
         name: form.name.value.trim(), phone,
         location: form.location?.value.trim() || '', gps: form.gps?.value || '',
-        desc, photos
+        desc, photos, website: form.website.value
       });
-      if (!r.ok) throw new Error(r.error || '送出失敗');
-      showSuccess(r.caseNo);
     } catch (err) {
       console.error(err);
-      btn.disabled = false; btn.textContent = '送出';
-      toast('送出失敗，請稍後再試或直接打電話');
+      r = { ok: false };
     }
+    if (!r.ok) {
+      btn.disabled = false; btn.textContent = '送出';
+      return toast(r.error || '送出失敗，請稍後再試或直接打電話');
+    }
+    saveMyCase({ caseNo: String(r.caseNo), phone, item, date: new Date().toISOString().slice(0, 10) });
+    showSuccess(r.caseNo);
   };
 }
 
@@ -307,7 +321,8 @@ function showSuccess(caseNo) {
     <h2>已收到，謝謝您！</h2>
     <p>您的案件編號</p>
     <div class="caseno">${esc(caseNo)}</div>
-    <p>里長會盡快處理，可以用手機號碼查詢進度。</p>
+    <p class="keep-note">📸 請<strong>截圖</strong>或記下這個編號<br>查進度時要輸入「手機號碼＋案件編號」</p>
+    <p>里長會盡快處理。</p>
     <a class="btn btn-primary" href="#status">${icon('search')}查進度</a>
     <a class="btn btn-outline" href="#home" style="margin-top:12px">${icon('home')}回首頁</a>
   </section>`;
@@ -344,10 +359,17 @@ function renderNews(app) {
 }
 
 function renderStatus(app) {
+  const mine = getMyCases();
   app.innerHTML = `<section class="section">
+    ${mine.length ? `<div class="field" style="margin-bottom:16px"><label>這支手機送出過的案件</label>
+      <div class="my-cases">${mine.map((c, i) => `<button type="button" class="btn-small" data-i="${i}">
+        ${esc(c.item)}｜${esc(c.caseNo)}</button>`).join('')}</div></div>` : ''}
     <form class="form" id="statusForm" novalidate>
       <div class="field"><label for="qPhone">您的手機號碼</label>
         <input class="input" id="qPhone" type="tel" inputmode="numeric" placeholder="例如 0912345678"></div>
+      <div class="field"><label for="qCase">案件編號</label>
+        <input class="input" id="qCase" inputmode="numeric" placeholder="送出後畫面上的編號，例如 261207001">
+        <p class="hint">忘記編號？請直接打電話詢問</p></div>
       <button class="btn btn-primary" type="submit">查詢</button>
     </form>
     <div id="statusList" style="margin-top:20px"></div>
@@ -355,20 +377,27 @@ function renderStatus(app) {
   </section>`;
   const form = app.querySelector('#statusForm');
   const list = app.querySelector('#statusList');
+  app.querySelectorAll('.my-cases [data-i]').forEach(b => b.onclick = () => {
+    const c = mine[b.dataset.i];
+    form.qPhone.value = c.phone; form.qCase.value = c.caseNo;
+    form.requestSubmit();
+  });
   form.onsubmit = async e => {
     e.preventDefault();
     const phone = cleanPhone(form.qPhone.value);
+    const caseNo = form.qCase.value.replace(/\D/g, '');
     if (!isValidPhone(phone)) return toast('手機號碼格式不對，例如 0912345678');
+    if (!caseNo) { form.qCase.focus(); return toast('請輸入案件編號'); }
     list.innerHTML = '<p class="empty">查詢中…</p>';
     try {
-      const r = await api('status', { phone });
-      const items = r.items || [];
+      const r = await api('status', { phone, caseNo });
+      const items = (r.items || []).filter(c => String(c.caseNo) === caseNo);
       list.innerHTML = items.length ? items.map(c => `<div class="card">
         <div class="meta"><span class="status status-${esc(c.status)}">${esc(c.status)}</span>${esc(c.date)}</div>
         <h3>${esc(c.item)}</h3>
         <p style="color:var(--muted);font-size:15px">案件編號 ${esc(c.caseNo)}</p>
         ${c.reply ? `<p>💬 ${esc(c.reply)}</p>` : ''}</div>`).join('')
-        : `<p class="empty">查不到這支號碼的反映紀錄。</p>${DEMO ? demoNote() : ''}`;
+        : `<p class="empty">查不到，請確認手機號碼和案件編號是否正確。</p>${DEMO ? demoNote() : ''}`;
     } catch {
       list.innerHTML = '<p class="empty">查詢失敗，請稍後再試。</p>';
     }

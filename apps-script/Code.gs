@@ -8,6 +8,9 @@ const PHOTO_FOLDER = '舊埤里反映照片';
 const CASE_HEADERS = ['案號', '時間', '類別', '項目', '稱呼', '手機', '地點', 'GPS', '說明', '照片', '狀態', '回覆給民眾', '內部備註'];
 const NEWS_HEADERS = ['日期', '分類', '標題', '內容', '顯示'];
 const STATUS_LIST = ['已受理', '處理中', '已完成', '無法處理'];
+// 同一支手機送件上限（防洗版）
+const LIMIT_PER_HOUR = 3;
+const LIMIT_PER_DAY = 10;
 
 // 第一次使用：在 Apps Script 上方選 setup → 執行
 function setup() {
@@ -29,7 +32,7 @@ function doGet(e) {
   const p = e.parameter || {};
   try {
     if (p.action === 'news') return json_({ ok: true, items: getNews_() });
-    if (p.action === 'status') return json_({ ok: true, items: getStatus_(p.phone) });
+    if (p.action === 'status') return json_({ ok: true, items: getStatus_(p.phone, p.caseNo) });
     return json_({ ok: false, error: 'unknown action' });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -41,8 +44,12 @@ function doPost(e) {
   try {
     lock.waitLock(20000);
     const d = JSON.parse(e.postData.contents);
+    // 陷阱欄位：真人看不到，有填 = 機器人，假裝成功但不存
+    if (d.website) return json_({ ok: true, caseNo: makeCaseNo_() });
     const phone = String(d.phone || '').replace(/\D/g, '');
     if (!/^0\d{8,9}$/.test(phone)) return json_({ ok: false, error: '手機格式錯誤' });
+    const limitMsg = checkLimit_(phone);
+    if (limitMsg) return json_({ ok: false, error: limitMsg });
 
     const caseNo = makeCaseNo_();
     const photoLinks = (d.photos || []).slice(0, 3).map((b64, i) => savePhoto_(b64, `${caseNo}-${i + 1}.jpg`));
@@ -69,16 +76,35 @@ function getNews_() {
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-// 只回傳狀態，不回傳姓名、地點等個資
-function getStatus_(phone) {
+// 手機 + 案件編號都對才回傳；只給狀態，不回傳姓名、地點等個資
+function getStatus_(phone, caseNo) {
   phone = String(phone || '').replace(/\D/g, '');
-  if (!/^0\d{8,9}$/.test(phone)) return [];
+  caseNo = String(caseNo || '').replace(/\D/g, '');
+  if (!/^0\d{8,9}$/.test(phone) || !caseNo) return [];
   const sh = getSheet_(CASE_SHEET, CASE_HEADERS);
   if (sh.getLastRow() < 2) return [];
   return sh.getRange(2, 1, sh.getLastRow() - 1, 12).getValues()
-    .filter(r => String(r[5]).replace(/\D/g, '') === phone)
-    .map(r => ({ caseNo: r[0], date: fmtDate_(r[1]), item: r[3], status: r[10] || '已受理', reply: r[11] }))
-    .reverse().slice(0, 20);
+    .filter(r => String(r[5]).replace(/\D/g, '') === phone && String(r[0]) === caseNo)
+    .map(r => ({ caseNo: r[0], date: fmtDate_(r[1]), item: r[3], status: r[10] || '已受理', reply: r[11] }));
+}
+
+// 同一支手機 1 小時、1 天內的送件次數
+function checkLimit_(phone) {
+  const sh = getSheet_(CASE_SHEET, CASE_HEADERS);
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return '';
+  const rows = sh.getRange(2 + Math.max(0, n - 500), 2, Math.min(n, 500), 5).getValues(); // 只看最近 500 筆
+  const now = Date.now();
+  let hour = 0, day = 0;
+  rows.forEach(r => {
+    if (String(r[4]).replace(/\D/g, '') !== phone || !(r[0] instanceof Date)) return;
+    const age = now - r[0].getTime();
+    if (age < 3600e3) hour++;
+    if (age < 86400e3) day++;
+  });
+  if (hour >= LIMIT_PER_HOUR) return '這支手機 1 小時內送出太多次了，請稍後再試，急事請直接打電話。';
+  if (day >= LIMIT_PER_DAY) return '這支手機今天已送出太多次了，請明天再試，急事請直接打電話。';
+  return '';
 }
 
 function makeCaseNo_() {
