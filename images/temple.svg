@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 220" preserveAspectRatio="xMidYMax slice">
-  <!-- Q版：左 新埤三王府、右 新舊埤保安宮（依實景手繪） -->
+  <!-- Q版：左 新埤三王府、中 洪地基主公廟、右 新舊埤保安宮（依實景手繪） -->
 
   <!-- 太陽 -->
   <g class="sun">
@@ -83,6 +83,25 @@
       <ellipse cx="150" cy="181" rx="13" ry="7"/>
       <rect x="141" y="171" width="18" height="5" rx="2"/>
       <path d="M144 171 q6 -8 12 0" />
+    </g>
+
+    <!-- ===== 洪地基主公廟（中間小廟＋前方鐵皮棚） ===== -->
+    <g transform="translate(7 0)">
+    <rect x="276" y="160" width="48" height="32" fill="#d9573f"/>
+    <rect x="290" y="168" width="20" height="24" rx="2" fill="#7a3b26"/>
+    <path d="M268 162 Q300 154 332 162 L324 148 Q300 142 276 148 Z" fill="#ec6a3c"/>
+    <path d="M276 148 Q268 140 258 138 Q270 138 282 146 Z" fill="#ec6a3c"/>
+    <path d="M324 148 Q332 140 342 138 Q330 138 318 146 Z" fill="#ec6a3c"/>
+    <path d="M286 145 q-3 -6 3 -7 q4 -1 3 -4 q5 3 0 7 q-3 2 0 4" fill="#4fae6a"/>
+    <path d="M314 145 q3 -6 -3 -7 q-4 -1 -3 -4 q-5 3 0 7 q3 2 0 4" fill="#4fae6a"/>
+    <!-- 鐵皮棚 -->
+    <path d="M256 170 Q300 158 344 170 L340 174 Q300 164 260 174 Z" fill="#9aa3a8"/>
+    <rect x="262" y="173" width="5" height="19" rx="1.5" fill="#d1453b"/>
+    <rect x="333" y="173" width="5" height="19" rx="1.5" fill="#d1453b"/>
+    <!-- 招牌 -->
+    <rect x="270" y="176" width="60" height="11" rx="2" fill="#c62828" stroke="#e8b52e"/>
+    <text x="300" y="184.5" font-size="7.5" font-weight="900" fill="#ffd75e" stroke="none" text-anchor="middle" font-family="'Noto Sans TC','Microsoft JhengHei',sans-serif" letter-spacing=".5">洪地基主公廟</text>
+
     </g>
 
     <!-- ===== 保安宮 ===== -->
