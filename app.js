@@ -123,10 +123,49 @@ setInterval(() => {
   if (el) el.innerHTML = clockText();
 }, 1000);
 
+// 天氣（Open-Meteo 免費、不用金鑰；抓不到就不顯示）
+const WEATHER_CODES = [
+  [0, '☀️', '晴'], [2, '🌤️', '晴時多雲'], [3, '☁️', '陰'], [48, '🌫️', '有霧'],
+  [57, '🌦️', '毛毛雨'], [67, '🌧️', '下雨'], [77, '❄️', '下雪'], [82, '🌧️', '陣雨'], [99, '⛈️', '雷雨']
+];
+let weatherCache = null;
+function loadWeather() {
+  if (!weatherCache) {
+    const qs = new URLSearchParams({
+      latitude: CONFIG.weather.lat, longitude: CONFIG.weather.lon, timezone: 'Asia/Taipei', forecast_days: 1,
+      current: 'temperature_2m,weather_code', daily: 'precipitation_probability_max'
+    });
+    weatherCache = fetch('https://api.open-meteo.com/v1/forecast?' + qs).then(r => r.json()).then(d => {
+      const [, emoji, text] = WEATHER_CODES.find(([max]) => d.current.weather_code <= max) || WEATHER_CODES[WEATHER_CODES.length - 1];
+      return { emoji, text, temp: Math.round(d.current.temperature_2m), rain: d.daily.precipitation_probability_max[0] };
+    }).catch(() => { weatherCache = null; return null; });
+    setTimeout(() => (weatherCache = null), 30 * 60e3); // 半小時更新一次
+  }
+  return weatherCache;
+}
+function showWeather() {
+  loadWeather().then(w => {
+    const el = document.getElementById('weather');
+    if (!el || !w) return;
+    el.innerHTML = `<span class="w-emoji">${w.emoji}</span>${esc(CONFIG.weather.place)} ${w.temp}°C ${esc(w.text)}`
+      + (w.rain != null ? `<span class="w-rain">☔ 降雨 ${w.rain}%</span>` : '');
+    el.hidden = false;
+  });
+}
+
+// 垃圾車 App：iPhone 開 App Store，其他開 Play 商店
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const garbageAppHref = isIOS ? CONFIG.garbageApp.ios : CONFIG.garbageApp.android;
+const garbageCard = () => `<a class="phonebook-link garbage-link" href="${garbageAppHref}" target="_blank" rel="noopener">
+  <span class="g-emoji">🚛</span><span><strong>垃圾車現在到哪？</strong><small>下載「${esc(CONFIG.garbageApp.name)}」App，即時看垃圾車位置</small></span></a>`;
+
 function renderHome(app) {
   app.innerHTML = `
     <section class="hero">
-      <div class="clock" id="clock">${clockText()}</div>
+      <div class="clock-box">
+        <div class="clock" id="clock">${clockText()}</div>
+        <div class="weather" id="weather" hidden></div>
+      </div>
       <div class="profile">
         <img src="images/portrait.jpg" alt="${esc(CONFIG.title)} ${esc(CONFIG.name)}">
         <div class="who">
@@ -152,6 +191,7 @@ function renderHome(app) {
 
     <section class="section" style="padding-top:0">
       <a class="phonebook-link" href="#phones">${icon('phone')}<span><strong>常用電話</strong><small>報案、公所、清潔隊、停水停電，一按就撥</small></span></a>
+      ${garbageCard()}
     </section>
 
     <p class="pledges">${CONFIG.pledges.map(esc).join('・')}</p>
@@ -163,6 +203,7 @@ function renderHome(app) {
         <p>📞 <a href="${telHref}">${esc(CONFIG.phone)}</a></p>
       </div>
     </section>`;
+  showWeather();
 }
 
 function renderReport(app, param) {
@@ -233,6 +274,7 @@ function renderService(app, key) {
 // 常用電話：一按就撥
 function renderPhones(app) {
   app.innerHTML = `<section class="section">
+    ${garbageCard()}
     ${CONFIG.phoneBook.map(g => `<h2 class="pb-group${g.urgent ? ' urgent' : ''}">${esc(g.group)}</h2>
       <div class="pb-list">${g.items.map(x => `<a class="pb-item" href="tel:${cleanPhone(x.phone)}">
         <span class="pb-name">${esc(x.name)}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span>

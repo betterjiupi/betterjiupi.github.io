@@ -29,6 +29,16 @@ const CONFIG = {
   // 鄰長名單：{ lin: '1鄰', name: '王小明', phone: '0912-345-678' }
   neighbors: [],
 
+  // 首頁天氣的位置（舊埤里附近）
+  weather: { place: '太保', lat: 23.47, lon: 120.33 },
+
+  // 垃圾車 App（新光保全「全國垃圾通」）
+  garbageApp: {
+    name: '全國垃圾通',
+    ios: 'https://apps.apple.com/tw/app/id1082093177',
+    android: 'https://play.google.com/store/search?q=%E5%85%A8%E5%9C%8B%E5%9E%83%E5%9C%BE%E9%80%9A&c=apps'
+  },
+
   // 常用電話（2026/12 查證；號碼有變動改這裡就好，note 可不填）
   phoneBook: [
     { group: '緊急狀況', urgent: true, items: [

@@ -284,3 +284,11 @@ textarea.input { min-height: 110px; resize: vertical; }
   color: var(--green-dark); font-size: 18px; font-weight: 700;
 }
 .clock strong { font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.clock-box { margin: -4px 0 14px; background: rgba(255,255,255,.75); border-radius: 18px; padding: 6px 14px; text-align: center; }
+.clock-box .clock { margin: 0; padding: 0; background: none; }
+.weather { display: flex; justify-content: center; align-items: center; gap: 6px 12px; flex-wrap: wrap; font-size: 17px; font-weight: 700; color: var(--green-dark); }
+.w-emoji { font-size: 22px; }
+.w-rain { color: #1f5fa8; }
+.garbage-link { margin-top: 12px; border-color: #c9b25a; background: var(--yellow-soft); }
+.g-emoji { font-size: 32px; line-height: 1; }
+.section > .garbage-link:first-child { margin: 0 0 6px; }
