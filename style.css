@@ -53,7 +53,7 @@ a { color: inherit; }
 /* ===== 首頁 ===== */
 .hero {
   background:
-    url("images/temple.svg") center bottom / 100% auto no-repeat,
+    url("images/temple.svg?v=2") center bottom / 100% auto no-repeat,
     linear-gradient(120deg, #cfe9d6 0%, #eef3dc 60%, #f6edb8 100%);
   padding: 20px 16px 140px;
 }
